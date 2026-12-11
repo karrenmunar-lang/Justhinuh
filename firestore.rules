@@ -1,0 +1,167 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwnerAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'karrenmunar@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidGroupPhotoRecord(data) {
+      return data.keys().hasAll(['isPublic', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'imageDataUrl',
+          'fileName',
+          'caption',
+          'isPublic',
+          'ownerId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.isPublic is bool
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && isValidOptionalString(data, 'imageDataUrl', 600000)
+        && isValidOptionalString(data, 'fileName', 200)
+        && isValidOptionalString(data, 'caption', 300);
+    }
+
+    function isValidCastMemberRecord(data, docId) {
+      return data.keys().hasAll(['characterId', 'isPublic', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'characterId',
+          'memberName',
+          'portraitDataUrl',
+          'portraitFileName',
+          'customNote',
+          'isPublic',
+          'ownerId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.characterId is string
+        && data.characterId.size() >= 1
+        && data.characterId.size() <= 64
+        && data.characterId == docId
+        && data.characterId.matches('^[a-z0-9\\-]+$')
+        && data.isPublic is bool
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && isValidOptionalString(data, 'memberName', 120)
+        && isValidOptionalString(data, 'portraitDataUrl', 500000)
+        && isValidOptionalString(data, 'portraitFileName', 200)
+        && isValidOptionalString(data, 'customNote', 400);
+    }
+
+    match /site_content/{docId} {
+      allow get: if isValidId(docId) && (resource == null || existing().isPublic == true || isOwnerAdmin());
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(docId)
+        && docId == 'group_photo'
+        && isValidGroupPhotoRecord(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isOwnerAdmin();
+
+      allow update: if isVerifiedUser()
+        && isValidId(docId)
+        && docId == 'group_photo'
+        && isValidGroupPhotoRecord(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'imageDataUrl',
+          'fileName',
+          'caption',
+          'isPublic',
+          'updatedAt'
+        ])
+        && isOwnerAdmin();
+
+      allow delete: if isVerifiedUser()
+        && isValidId(docId)
+        && docId == 'group_photo'
+        && isOwnerAdmin();
+    }
+
+    match /cast_members/{characterId} {
+      allow get: if isValidId(characterId) && (resource == null || existing().isPublic == true || isOwnerAdmin());
+      allow list: if existing().isPublic == true || isOwnerAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidId(characterId)
+        && isValidCastMemberRecord(incoming(), characterId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isOwnerAdmin();
+
+      allow update: if isVerifiedUser()
+        && isValidId(characterId)
+        && isValidCastMemberRecord(incoming(), characterId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'memberName',
+          'portraitDataUrl',
+          'portraitFileName',
+          'customNote',
+          'isPublic',
+          'updatedAt'
+        ])
+        && isOwnerAdmin();
+
+      allow delete: if isVerifiedUser()
+        && isValidId(characterId)
+        && isOwnerAdmin();
+    }
+
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && request.auth.uid == userId;
+      allow list, create, update, delete: if false;
+    }
+  }
+}

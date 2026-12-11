@@ -1,0 +1,131 @@
+{
+  "entities": {
+    "GroupPhotoRecord": {
+      "title": "Group Photo Record",
+      "description": "Shared group photo and caption displayed in the Gatsby ensemble showcase.",
+      "type": "object",
+      "properties": {
+        "imageDataUrl": {
+          "type": "string",
+          "description": "Compressed JPEG/PNG data URL of the group photo.",
+          "maxLength": 600000
+        },
+        "fileName": {
+          "type": "string",
+          "description": "Original filename of the uploaded group photo.",
+          "maxLength": 200
+        },
+        "caption": {
+          "type": "string",
+          "description": "Editable display caption below the group photo.",
+          "maxLength": 300
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Whether public site visitors can view this showcase record."
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner who created this record.",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the document was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the document was last updated."
+        }
+      },
+      "required": ["isPublic", "ownerId", "createdAt", "updatedAt"]
+    },
+    "CastMemberRecord": {
+      "title": "Cast Member Record",
+      "description": "Uploaded portrait, member name, and optional note for one of the nine Gatsby cast characters.",
+      "type": "object",
+      "properties": {
+        "characterId": {
+          "type": "string",
+          "description": "Slug identifier of the Gatsby character.",
+          "maxLength": 64,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "memberName": {
+          "type": "string",
+          "description": "Name of the student/member portraying the character.",
+          "maxLength": 120
+        },
+        "portraitDataUrl": {
+          "type": "string",
+          "description": "Compressed JPEG/PNG data URL of the character portrait.",
+          "maxLength": 500000
+        },
+        "portraitFileName": {
+          "type": "string",
+          "description": "Original filename of the uploaded portrait.",
+          "maxLength": 200
+        },
+        "customNote": {
+          "type": "string",
+          "description": "Optional scene or costume note for this character.",
+          "maxLength": 400
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Whether public site visitors can view this cast member record."
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner who created this record.",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the document was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the document was last updated."
+        }
+      },
+      "required": ["characterId", "isPublic", "ownerId", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "Admin Record",
+      "description": "Trusted admin registry document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Admin role marker."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was recorded."
+        }
+      },
+      "required": ["role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/site_content/{docId}": {
+      "schema": { "$ref": "#/entities/GroupPhotoRecord" },
+      "description": "Public showcase content records (such as group_photo)."
+    },
+    "/cast_members/{characterId}": {
+      "schema": { "$ref": "#/entities/CastMemberRecord" },
+      "description": "Nine-member cast portrait and name override records."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Owner/admin authorization documents."
+    }
+  }
+}

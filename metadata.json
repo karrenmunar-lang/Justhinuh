@@ -1,0 +1,6 @@
+{
+  "name": "The Great Gatsby — Literary Analysis & Cast Monograph",
+  "description": "An editorial literary analysis of F. Scott Fitzgerald's The Great Gatsby featuring a 9-member interactive ensemble portrait studio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
